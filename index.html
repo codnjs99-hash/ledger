@@ -44,6 +44,7 @@ dialog label{display:block;font-size:14px;margin-top:10px}dialog input,dialog se
 #toast[hidden],#q[hidden]{display:none}
 .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:14px}.steps button{padding:6px 0;font-size:14px;border-color:transparent;background:#fff8}.steps [aria-current]{background:var(--ye)}
 .pay{background:#fff9;border-radius:18px;padding:9px 14px;margin-top:10px;line-height:1.4}.pay b{font-size:18px;margin-right:4px}.sum{display:flex;align-items:center;gap:8px;list-style:none;color:var(--ink);border-bottom:2px dotted var(--ln);min-height:54px}.sum::-webkit-details-marker{display:none}.sum::after{content:'';width:9px;height:9px;border:solid var(--sub);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin:-4px 4px 0 2px}details[open]>.sum::after{transform:rotate(-135deg);margin-top:4px}.sum b{font-size:18px}
+.kids{border-bottom:2px dotted var(--ln);padding:0 0 10px 86px}.kid{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-size:14px;color:var(--sub);min-height:0}.nob,.nobw .row{border-bottom:0;padding-bottom:0}
 .ask{background:var(--bg);border-radius:28px;padding:22px 18px;margin-top:16px}.ask h2{margin:0 0 4px;font-size:25px;line-height:1.25}.one{display:flex;align-items:baseline;gap:8px;margin-top:16px;font:22px var(--cute)}.one input{width:170px;font:38px var(--cute);text-align:right;padding:6px 14px}
 .go{display:flex;gap:8px;margin-top:20px}.go .p{flex:1;min-height:54px;font-size:19px}summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--sub)}.note{background:var(--gr);border-radius:18px;padding:12px 14px;margin-top:14px}
 .inc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.inc label{font-size:13px}.inc input{width:100%;padding:8px}
@@ -65,7 +66,7 @@ const AC={save:'저금',sav:'적금',isa:'ISA'};
 const S={memo:[],months:{},entries:[],rec:[],acct:[],cfg:{}};
 const add=(m,k)=>{const [y,n]=m.split('-').map(Number),t=y*12+n-1+k;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
 const last=m=>{const [y,n]=m.split('-').map(Number);return new Date(y,n,0).getDate()};
-const mn=m=>+m.slice(5)+'월';
+const mn=m=>+m.slice(5,7)+'월';
 const R=x=>Math.round(x*1e4)/1e4,sum=(a,f)=>R(a.reduce((t,x)=>t+(+f(x)||0),0));
 const recs=(m,e)=>S.rec.filter(r=>r.env===e&&r.from<=m&&(!r.to||m<=r.to));
 const recSum=(m,e)=>sum(recs(m,e),r=>r.a);
@@ -83,10 +84,10 @@ function lines(M){const n=add(M,1),p=plan(M),L=[],o=e=>env(M,e).over;
  put(0,'cou','쿠팡카드',env(M,'cou').u,use('cou'));
  put(0,'cash','현금',o('cash'));put(0,'couple','커플통장',o('couple'));
  put(0,'hyun','현대카드',R(o('mob')+o('naver')),{s:'두 카드 합계, 즉시결제'});
- for(const r of recs(M,'settle'))put(3,'r-'+r.id,r.name,r.a,{s:r.note||''});
+ for(const r of recs(M,'settle'))put(3,'r-'+r.id,r.name,r.a,{s:r.note||'',st:1});
  put(1,'shin','신한카드',env(M,'shin').u,use('shin'));
- for(const e of ['mob','naver'])for(const r of recs(n,e))put(2,'r-'+r.id,r.name,r.a,{s:ENV[e]});
- put(2,'p-mobA','용돈',p.mobA,{pk:'mobA',s:ENV.mob});put(2,'p-mobG','기름',p.mobG,{pk:'mobG',s:ENV.mob});put(2,'p-navA','용돈',p.navA,{pk:'navA',s:ENV.naver});
+ for(const e of ['mob','naver'])for(const r of recs(n,e))put(2,'r-'+r.id,r.name,r.a,{s:ENV[e],e});
+ put(2,'p-mobA','용돈',p.mobA,{pk:'mobA',s:ENV.mob,e:'mob'});put(2,'p-mobG','기름',p.mobG,{pk:'mobG',s:ENV.mob,e:'mob'});put(2,'p-navA','용돈',p.navA,{pk:'navA',s:ENV.naver,e:'naver'});
  put(2,'p-cash','현금',p.cash,{pk:'cash'});put(2,'p-couple','커플통장',p.couple,{pk:'couple'});
  for(const r of recs(M,'fixed'))put(3,'r-'+r.id,r.name,r.a,{ac:r.ac,s:r.note||''});
  put(3,'p-save','저금',p.save,{pk:'save',ac:'save'});put(3,'p-isa','ISA',p.isa,{pk:'isa',ac:'isa'});
@@ -175,7 +176,7 @@ const nav=()=>{$('nav').innerHTML=Object.entries(TABS).map(([k,n])=>`<button dat
 const chips=()=>$('chips').innerHTML=Object.entries(ENV).map(([k,n])=>`<button type="button" data-chip="${k}" aria-pressed="${k===chip}">${n}</button>`).join('');
 const head=(m,t,k)=>`<div class="r"><button class="t" data-go="${k}-1" aria-label="이전 달" ${m<=first()?'disabled style="opacity:.3"':''}>이전</button><h1 class="g" style="font-size:20px;text-align:center">${t}</h1><button class="t" data-go="${k}1" aria-label="다음 달">다음</button></div>`;
 const payM=()=>{const t=now(),m=t.slice(0,7),d=+t.slice(8),k=d>=25?m:d<=7?add(m,-1):null;return k&&k>=first()&&!S.months[k]?.fin?k:null};
-const entRow=x=>`<button class="row" data-ent="${esc(x.id)}">${IC[x.env]||''}<span style="flex:1">${esc(x.m||'내용 없음')}<br><small>${x.nd?'메모에서':+x.d.slice(5,7)+'/'+ +x.d.slice(8)}, ${ENV[x.env]||''}</small></span><b>${F(x.a)}</b></button>`;
+const entRow=x=>`<button class="row" data-ent="${esc(x.id)}">${IC[x.env]||''}<span style="flex:1">${esc(x.m||'내용 없음')}<br><small>${x.nd?mn(x.d):+x.d.slice(5,7)+'/'+ +x.d.slice(8)}, ${ENV[x.env]||''}</small></span><b>${F(x.a)}</b></button>`;
 function memoCard(){const t=now(),L=[...S.memo].sort((a,b)=>(a.d||'9').localeCompare(b.d||'9')||a.n-b.n),o=sum(L.filter(x=>x.k==='out'),x=>x.a),i=sum(L.filter(x=>x.k==='in'),x=>x.a);
  return `<div class="card">${L.map(x=>`<div class="row"><input type="checkbox" data-mdone="${esc(x.id)}" id="m-${esc(x.id)}" aria-label="${esc(x.m)} 했어요"><button class="row" data-memo="${esc(x.id)}" style="flex:1;border:0;padding:0;min-height:44px"><span style="flex:1">${esc(x.m||(x.k==='in'?'들어올 돈':'나갈 돈'))}<br><small>${x.k==='in'?'들어올 돈':'나갈 돈'}${x.d?`, ${+x.d.slice(5,7)}/${+x.d.slice(8)}${x.d<t?' 지났어요':''}`:''}</small></span><b class="${x.k==='in'?'':'bad'}">${x.a?(x.k==='in'?'+':'-')+F(x.a):'미정'}</b></button></div>`).join('')||'<p class="s" style="padding:14px 0">곧 나갈 돈이나 들어올 돈을 적어 두세요. 실제로 한 다음에 체크해요.</p>'}${L.length?`<p class="s" style="padding:10px 0">나갈 돈 ${F(o)}, 들어올 돈 ${F(i)}. 아직 계산에는 안 들어가요.</p>`:''}</div>`}
 function vNow(){const c=cm,E=Object.fromEntries(Object.keys(ENV).map(e=>[e,env(c,e)])),OV=['mob','naver','cash','couple'],over=sum(OV,e=>E[e].over),left=sum(OV,e=>E[e].left),B=borrow(c),due=R(B.a-B.paid),pb=payM();
@@ -188,7 +189,7 @@ function vNow(){const c=cm,E=Object.fromEntries(Object.keys(ENV).map(e=>[e,env(c
  ${pb&&Object.keys(T).length?`<div class="ask" style="padding:16px 18px"><h2 style="font-size:21px">${mn(pb)} 월급 나눌 때예요</h2><p class="s">질문 다섯 개에 답하면 끝나요.</p><button class="p" data-start="${pb}" style="width:100%;margin-top:12px">시작하기</button></div>`:''}
  ${B.a?`<h2>빌려 쓴 돈</h2><div class="card">${B.rows.map(x=>`<div class="row">${IC[x.ic]}<span style="flex:1">${x.name}<br><small>${x.paid>=x.a?'갚았어요':x.paid?F(x.a-x.paid)+' 남았어요':'월급날 갚아요'}</small></span><b>${F(x.a)}</b></div>`).join('')}</div>`:''}
  ${E.shin.u?`<h2>나중에 결제할 카드값</h2><div class="card"><div class="row">${IC.shin}<span style="flex:1">신한카드<br><small>${pd(add(c,1))}에 결제해요. 돈은 ${mn(c)} 월급에서 떼어 둬요${E.shin.fix?`. 고정비 ${F(E.shin.fix)} 포함`:''}</small></span><b>${F(E.shin.u)}</b></div></div>`:''}
- <div class="r"><h2 class="g">아직 안 한 돈 메모</h2><button data-memo="new" style="margin-top:16px">메모하기</button></div>${memoCard()}
+ <div class="r"><h2 class="g">아직 안 한 돈</h2><button data-memo="new" style="margin-top:16px">적어두기</button></div>${memoCard()}
  <h2>쓴 내역</h2><div class="card">${list.slice(0,5).map(entRow).join('')||'<p class="s" style="padding:14px 0">아직 없어요. 맨 위에 금액을 적어 보세요.</p>'}${list.length>5?`<details data-k="more"><summary>${list.length-5}건 더 보기</summary>${list.slice(5).map(entRow).join('')}</details>`:''}</div>
  <button data-sms style="width:100%;margin-top:12px">카드 문자 붙여넣기</button>
  <details data-k="cards" class="card" style="margin-top:12px"><summary>카드별로 보기</summary>${OV.map(e=>{const x=E[e],t=Math.max(x.pl,x.u,.1);return `<button class="row" data-env="${e}">${IC[e]}<span class="g" style="flex:1"><span class="r"><span class="g">${ENV[e]}</span><b class="${x.over?'bad':''}">${x.over?F(x.over)+' 더 씀':F(x.left)+' 남음'}</b></span><span class="bar"><i style="width:${Math.max(0,Math.min(x.pl,x.u))/t*100}%"></i><i style="width:${x.over/t*100}%"></i></span><small>쓰기로 한 돈 ${F(x.pl)}, 쓴 돈 ${F(x.u)}</small></span></button>`}).join('')}
@@ -209,7 +210,19 @@ function vPay(){const M=pm,x=salary(M,now()),m=S.months[M]||{},done=m.done||{},p
  <h2 style="font-size:19px;margin:24px 0 2px">월급에서 이미 빠진 돈 ${F(A)}</h2><p class="s">누르면 자세히 보여요.</p>
  ${[[0,mn(M)+'에 빌려 쓴 돈','미리 쓰고 이번 월급으로 갚아요',`<button data-fix="${M}" style="width:100%;margin:10px 0 14px">${mn(M)} 쓴 내역 고치러 가기</button>`],[1,pd(add(M,1))+'에 결제할 신한카드',mn(M)+'에 썼고, 결제할 돈을 미리 떼어 둬요',`<button data-fix="${M}" style="width:100%;margin:10px 0 14px">${mn(M)} 쓴 내역 고치러 가기</button>`],[2,N+'에 쓸 돈',N+'에 카드로 나갈 고정비예요','<button data-fix="set" style="width:100%;margin:10px 0 14px">설정에서 고치기</button>'],[3,'매달 나가는 돈','적금, 헌금, 할부 같은 돈이에요','<button data-fix="set" style="width:100%;margin:10px 0 14px">설정에서 고치기</button>']].map(([g,t,h,b])=>{const L=auto.filter(l=>l.g===g);return L.length?`<details data-k="a${g}"><summary class="sum"><span class="g" style="flex:1">${t}<br><small>${h}</small></span><b>${F(sum(L,l=>l.a))}</b></summary>${L.map(l=>`<div class="r" style="padding:5px 0"><span class="g" style="flex:1">${esc(l.name)}${l.s?` <small>${esc(l.s)}</small>`:''}</span>${F(l.a)}</div>`).join('')}${b}</details>`:''}).join('')}`,
  ()=>`<h2>${x.rem>0?`${F(x.rem)}만원 남았어요. 저금할까요?`:'저금은 얼마나 할까요?'}</h2><div style="margin-top:10px">${num('save','저금',p.save)}${num('isa','ISA',p.isa)}</div>${x.rem>0?`<button data-bal style="width:100%;margin-top:14px">남은 돈 모두 저금하기</button>`:fix||'<p class="note">남는 돈 없이 딱 맞아요.</p>'}`,
- ()=>`<h2>이체하거나 결제한 것만 체크해요</h2><p class="s">나중에 와서 이어서 해도 돼요.</p>${G(M).map((g,i)=>{const L=x.L.filter(l=>l.g===i&&(l.a||done[l.k]!=null));return L.length?`<h2 style="font-size:17px;margin:18px 0 0">${g}</h2>`+L.map(l=>{const pd=done[l.k],df=pd!=null?R(l.a-pd):0,id='k-'+esc(l.k);return `<div class="row"><input type="checkbox" id="${id}" data-done="${esc(l.k)}" data-a="${l.a}" ${pd!=null?'checked':''}><label for="${id}" style="flex:1">${esc(l.name)}${l.s?`<br><small>${esc(l.s)}</small>`:''}${df?`<br><small class="bad">체크한 뒤 ${F(Math.abs(df))} ${df>0?'늘었어요':'줄었어요'}. 다시 체크하면 맞춰져요</small>`:''}</label><b>${F(l.a)}</b></div>`}).join(''):''}).join('')}`];
+ ()=>{const ln=k=>x.L.find(l=>l.k===k),df=(a,b)=>{const v=R(a-b);return v?`<br><small class="bad">체크한 뒤 ${F(Math.abs(v))} ${v>0?'늘었어요':'줄었어요'}. 다시 체크하면 맞춰져요</small>`:''};
+  const row=(l,ic='',sub=l&&l.s)=>{if(!l||!(l.a||done[l.k]!=null))return '';const on=done[l.k]!=null,id='k-'+esc(l.k);return `<div class="row"><input type="checkbox" id="${id}" data-done="${esc(l.k)}" data-a="${l.a}" ${on?'checked':''}>${ic}<label for="${id}" style="flex:1">${esc(l.name)}${sub?`<br><small>${esc(sub)}</small>`:''}${on?df(l.a,done[l.k]):''}</label><b>${F(l.a)}</b></div>`};
+  const kids=K=>{const h=K.map(k=>`<div class="kid"><span>${esc(k[0])}</span>${F(k[1])}</div>`).join('');return K.length>6?`<details data-k="kid${K[0][2]}"><summary class="kid">내역 ${K.length}건 보기</summary>${h}</details>`:h};
+  const when=pd(add(M,1))+' 결제',card=(e,name)=>{const L=x.L.filter(l=>l.e===e&&l.a),t=sum(L,l=>l.a);if(!L.length)return '';const on=L.every(l=>done[l.k]!=null);
+   return `<div class="row nob"><input type="checkbox" id="k-c-${e}" data-card="${e}" ${on?'checked':''}>${IC[e]}<label for="k-c-${e}" style="flex:1">${name}<br><small>${when}</small>${on?df(t,sum(L,l=>done[l.k])):''}</label><b>${F(t)}</b></div><div class="kids">${kids(L.map(l=>[l.name,l.a,e]))}</div>`};
+  const sh=ln('shin'),shin=sh&&row(sh,IC.shin,when);
+  const tot=L=>F(sum(L.filter(Boolean),l=>l.a)),H=(t,n)=>`<div class="r" style="margin-top:22px"><h2 class="g" style="font-size:19px;margin:0">${t}</h2><b style="font-size:19px">${n}</b></div>`;
+  const st=x.L.filter(l=>l.st),A=['cou','cash','couple','hyun'].map(ln),fx=x.L.filter(l=>l.g===3&&!l.st&&!l.pk),ord=n=>{const i=['건축계','적금','헌금'].indexOf(n);return i<0?9:i},f1=fx.filter(l=>ord(l.name)<9).sort((a,b)=>ord(a.name)-ord(b.name)),f2=fx.filter(l=>ord(l.name)===9);
+  const C=[...f1,ln('p-cash'),ln('p-couple'),...f2,ln('p-save'),ln('p-isa')];
+  return `<h2>이체하거나 결제한 것만 체크해요</h2><p class="s">나중에 와서 이어서 해도 돼요.</p>
+  ${H(mn(M)+' 카드, 현금',tot([...A,...st]))}${row(A[0],IC.cou,mn(M)+'에 쓴 돈')}${row(A[1],IC.cash)}${row(A[2],IC.couple)}${row(A[3],IC.mob)}${st.map(l=>row(l)).join('')}
+  ${H(mn(add(M,1))+' 카드값',tot([sh,...x.L.filter(l=>l.e)]))}${shin?`<div class="nobw">${shin}</div><div class="kids">${kids([...ents(M,'shin').map(t=>[t.m||'내용 없음',t.a,'shin']),...recs(M,'shin').map(t=>[t.name,t.a,'shin'])])}</div>`:''}${card('mob','현대 모빌리티')}${card('naver','네이버 현대')}
+  ${H('이체, 저금',tot(C))}${C.map(l=>row(l)).join('')}`}];
  return `<div class="hero">${head(M,mn(M)+' 월급','p')}
  <p class="pay">${payLine(M,x)}</p>
  <div class="face"><div><p>${x.rem<0?'월급보다 모자란 돈':x.rem>0?'아직 안 정한 돈':'딱 맞게 나눴어요'}</p><p class="big">${F(Math.abs(x.rem))}<span>만원</span></p></div>${purse(x.rem<-50?2:x.rem<0?1:0)}</div>
@@ -278,15 +291,15 @@ function dRec(id){const r=S.rec.find(x=>x.id===id)||{name:'',a:'',env:'fixed',fr
   else{const z={...strip(r),name:o.name.trim(),a:+o.a,env:o.env,from:o.from,to:o.to};S.rec=S.rec.filter(x=>x.id!==k);S.rec.push({...z,id:k});put('recurring',k,z)}render()})}
 const setMemo=(id,x)=>{S.memo=S.memo.filter(e=>e.id!==id);if(x)S.memo.push({...x,id});x?put('memos',id,x):del('memos',id);render()};
 function dMemo(id){const x=S.memo.find(e=>e.id===id),k=x?id:uid(),old=x&&strip(x);
- dlg(`<h2>${x?'메모 고치기':'아직 안 한 돈 메모'}</h2><label>종류<select name="k">${opt({out:'나갈 돈',in:'들어올 돈'},x?.k||'out')}</select></label><label>내용<input name="m" required maxlength="60" value="${esc(x?.m)}" placeholder="연말정산"></label><label>금액 (만원, 모르면 비워 두기)<input name="a" type="number" step="any" min="0" inputmode="decimal" value="${x?.a||''}"></label><label>언제 (모르면 비워 두기)<input name="d" type="date" value="${x?.d||''}"></label>${btns('저장',x?'<button value="del" formnovalidate class="bad">삭제</button>':'')}`,(o,b)=>{
+ dlg(`<h2>${x?'고치기':'아직 안 한 돈 적어두기'}</h2><label>종류<select name="k">${opt({out:'나갈 돈',in:'들어올 돈'},x?.k||'out')}</select></label><label>내용<input name="m" required maxlength="60" value="${esc(x?.m)}" placeholder="연말정산"></label><label>금액 (만원, 모르면 비워 두기)<input name="a" type="number" step="any" min="0" inputmode="decimal" value="${x?.a||''}"></label><label>언제 (모르면 비워 두기)<input name="d" type="date" value="${x?.d||''}"></label>${btns('저장',x?'<button value="del" formnovalidate class="bad">삭제</button>':'')}`,(o,b)=>{
   if(b==='del'){setMemo(k,null);toast('지웠어요.',()=>setMemo(k,old))}else setMemo(k,{k:o.k,m:o.m.trim(),a:+o.a||0,d:o.d||'',n:x?.n||Date.now()})})}
 function dDone(id){const x=S.memo.find(e=>e.id===id);if(!x)return;const old=strip(x),out=x.k==='out',M=now().slice(0,7);
- dlg(`<h2>${esc(x.m)}</h2><p>${out?'어디서 나갔어요?':'어디로 들어왔어요?'} 고른 곳에 기록하고 메모는 지워요.</p><label>금액 (만원)<input name="a" type="number" step="any" min="0" required inputmode="decimal" value="${x.a||''}"></label><label>${out?'나간 곳':'들어온 곳'}<select name="w">${out?opt({...ENV,save:'저금통장에서'},chip):opt({save:'저금통장',etc:mn(M)+' 월급의 다른 수입'},'save')}</select></label>${btns('기록하기','<button value="del" formnovalidate>메모만 지우기</button>')}`,(o,b)=>{
+ dlg(`<h2>${esc(x.m)}</h2><p>${out?'어디서 나갔어요?':'어디로 들어왔어요?'} 고른 곳에 기록하고 여기서는 지워요.</p><label>금액 (만원)<input name="a" type="number" step="any" min="0" required inputmode="decimal" value="${x.a||''}"></label><label>${out?'나간 곳':'들어온 곳'}<select name="w">${out?opt({...ENV,save:'저금통장에서'},chip):opt({save:'저금통장',etc:mn(M)+' 월급의 다른 수입'},'save')}</select></label>${btns('기록하기','<button value="del" formnovalidate>기록 없이 지우기</button>')}`,(o,b)=>{
   let undo=()=>{};if(b!=='del'){const a=R(+o.a);if(!a)return false;const k=uid();
    if(o.w==='save'){const z={ac:'save',n:Date.now(),a:out?-a:a,m:x.m};S.acct.push({...z,id:k});put('accounts',k,z);undo=()=>{S.acct=S.acct.filter(e=>e.id!==k);del('accounts',k)}}
    else if(o.w==='etc')undo=saveMonth(M,m=>{m.etc=R((+m.etc||0)+a)});
    else{setEnt(k,{d:now(),env:o.w,a,m:x.m,n:Date.now()});undo=()=>setEnt(k,null)}}
-  setMemo(id,null);toast(b==='del'?'메모를 지웠어요.':'기록했어요.',()=>{undo();setMemo(id,old)})})}
+  setMemo(id,null);toast(b==='del'?'지웠어요.':'기록했어요.',()=>{undo();setMemo(id,old)})})}
 function dGov(){const c=now().slice(0,7),g=S.cfg.gov,old=g&&{...g};
  dlg(`<h2>정부기여금</h2><label>지금까지 쌓인 금액 (만원)<input name="a" type="number" step="any" min="0" required inputmode="decimal" value="${gov(c)}"></label><label>매달 쌓이는 금액 (만원)<input name="m" type="number" step="any" min="0" inputmode="decimal" value="${+g?.m||''}" placeholder="0"></label><p class="s" style="margin-top:8px">${mn(add(c,1))}부터 매달 1일에 자동으로 더해요. 실제와 다르면 위 금액을 고치세요.</p>${btns('저장')}`,o=>{
   const x={a:R(+o.a),m:R(+o.m||0),from:c};S.cfg.gov=x;put('config','gov',x);render();toast('저장했어요.',()=>{if(old){S.cfg.gov=old;put('config','gov',old)}else{delete S.cfg.gov;del('config','gov')}render()})})}
@@ -311,7 +324,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  else if('gov' in d)dGov();else if(d.arc)dArc(d.arc);else if(d.memo)dMemo(d.memo);
  else if('add' in d)dLog();else if(d.ac){ac=d.ac;render()}
  else if('bal' in d){const r=balance(pm,now()),u=saveMonth(pm,m=>{m.plan=r.plan});toast(r.rem<0?`아직 처리 안 한 계획을 다 줄여도 ${F(-r.rem)}만원이 모자라요.`:'0으로 맞췄어요.',u)}});
-$('v').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.mdone){t.checked=false;dDone(d.mdone);return}const n=t.value===''?null:+t.value;t.defaultValue=t.value;
+$('v').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.card){const L=lines(pm).filter(l=>l.e===d.card&&l.a);saveMonth(pm,m=>{m.done={...m.done};for(const l of L)if(t.checked)m.done[l.k]=l.a;else delete m.done[l.k]});return}if(d.mdone){t.checked=false;dDone(d.mdone);return}const n=t.value===''?null:+t.value;t.defaultValue=t.value;
  if(d.inc)saveMonth(pm,m=>{if(n==null)delete m[d.inc];else m[d.inc]=n;if(d.inc==='oh'&&n==null)delete m.ot;if((d.inc==='oh'||d.inc==='rate')&&m.oh!=null)m.ot=Math.round(m.oh*(m.rate??rate(pm))/1e3)/10;if(d.inc==='ot')delete m.oh});
  else if(d.plan)saveMonth(pm,m=>{m.plan={...plan(pm),[d.plan]:Math.max(0,n||0)}});
  else if(d.done)saveMonth(pm,m=>{m.done={...m.done};if(t.checked)m.done[d.done]=+d.a;else delete m.done[d.done]});
@@ -329,6 +342,9 @@ $('q').addEventListener('submit',e=>{e.preventDefault();if(!ready)return toast('
 nav();chips();
 const arr=a=>a.map(([id,x])=>({...x,id}));
 subs=[['months',a=>S.months=Object.fromEntries(a)],['config',a=>S.cfg=Object.fromEntries(a)],['entries',a=>S.entries=arr(a)],['recurring',a=>S.rec=arr(a)],['accounts',a=>S.acct=arr(a)],['memos',a=>S.memo=arr(a)]];
+/* 메모장에서 옮길 때 붙은 설명은 한 번 정리 */
+{let ch=false;for(const [k,v] of Object.entries(T)){if(k.startsWith('entries/')&&v.nd){const m=String(v.m).replace(/^메모에 적어둔 /,'').replace(/^메모 \(계획.*\)$/,ENV[v.env]).replace(/ \(계획 [\d.]+, 초과 [\d.]+\)$/,'');if(m!==v.m){T[k]={...v,m};ch=true}}
+ if(k.startsWith('accounts/')&&v.rows?.some(x=>/메모 잔액에 맞춤/.test(x))){T[k]={...v,rows:v.rows.map(x=>x.replace('메모 잔액에 맞춤','잔액 맞춤'))};ch=true}}if(ch)try{keep()}catch{}}
 emit();ready=true;render();
 navigator.storage?.persist?.().catch(()=>{});
 /* 다른 창에서 바뀐 내용 받기, 오래 켜 둔 화면 날짜 갱신 */
