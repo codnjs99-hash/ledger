@@ -78,11 +78,12 @@ function env(c,e){const p=plan(add(c,-1)),fix=recSum(c,e),u=R(fix+sum(ents(c,e),
 const cyc=(c,e)=>{const a=add(c,-1)+'-18',b=c+'-17';return R(sum(S.entries.filter(x=>x.env===e&&x.d>=a&&x.d<=b),x=>x.a)+recSum(e==='shin'?add(c,-1):c,e))};
 function lines(M){const n=add(M,1),p=plan(M),L=[],o=e=>env(M,e).over;
  const put=(g,k,name,a,x={})=>L.push({g,k,name,a:R(+a||0),...x});
- put(0,'cou','쿠팡카드',cyc(M,'cou'),{s:'전달 18일부터 17일까지 사용분'});
- put(0,'cash','현금 더 쓴 돈',o('cash'));put(0,'couple','커플통장 더 쓴 돈',o('couple'));
- put(0,'hyun','현대카드 더 쓴 돈',R(o('mob')+o('naver')),{s:'두 카드 합계, 즉시결제'});
- for(const r of recs(M,'settle'))put(0,'r-'+r.id,r.name,r.a,{s:r.note||''});
- put(1,'shin','신한카드',env(M,'shin').u,{s:mn(M)+' 사용분'+(recs(M,'shin').length?', '+recs(M,'shin').map(r=>r.name+' '+r.a).join(', ')+' 포함':'')});
+ const use=e=>({s:mn(M)+'에 쓴 돈'+(recs(M,e).length?', '+recs(M,e).map(r=>r.name+' '+r.a).join(', ')+' 포함':'')});
+ put(0,'cou','쿠팡카드',env(M,'cou').u,use('cou'));
+ put(0,'cash','현금',o('cash'));put(0,'couple','커플통장',o('couple'));
+ put(0,'hyun','현대카드',R(o('mob')+o('naver')),{s:'두 카드 합계, 즉시결제'});
+ for(const r of recs(M,'settle'))put(3,'r-'+r.id,r.name,r.a,{s:r.note||''});
+ put(0,'shin','신한카드',env(M,'shin').u,use('shin'));
  for(const e of ['mob','naver'])for(const r of recs(n,e))put(2,'r-'+r.id,r.name,r.a,{s:ENV[e]});
  put(2,'p-mobA','용돈',p.mobA,{pk:'mobA',s:ENV.mob});put(2,'p-mobG','기름',p.mobG,{pk:'mobG',s:ENV.mob});put(2,'p-navA','용돈',p.navA,{pk:'navA',s:ENV.naver});
  put(2,'p-cash','현금',p.cash,{pk:'cash'});put(2,'p-couple','커플통장',p.couple,{pk:'couple'});
@@ -91,6 +92,11 @@ function lines(M){const n=add(M,1),p=plan(M),L=[],o=e=>env(M,e).over;
  return L}
 /* 야근 단가: 그 달에 적은 값, 없으면 가장 최근 달 값, 없으면 처음 설정 */
 const rate=M=>{const k=Object.keys(S.months).filter(k=>k<=M&&S.months[k].rate!=null).sort().pop();return k?+S.months[k].rate:+(S.cfg.main?.rate||0)};
+/* 그달에 미리 쓰고 그달 말일 월급으로 갚는 돈. 매달 고정으로 나가는 금액은 뺀다 */
+function borrow(M){const d=S.months[M]?.done||{},rows=[['cou','cou','쿠팡카드'],['cash','cash','현금'],['couple','couple','커플통장'],['hyun','mob','현대카드'],['shin','shin','신한카드']].map(([k,ic,name])=>{const card=k==='cou'||k==='shin',fix=card?recSum(M,k):0;
+  const a=card?R(env(M,k).u-fix):k==='hyun'?R(env(M,'mob').over+env(M,'naver').over):env(M,k).over;
+  return {k,ic,name,a,paid:d[k]==null?0:Math.max(0,Math.min(a,R(d[k]-fix)))}}).filter(x=>x.a>0);
+ return {rows,a:sum(rows,x=>x.a),paid:sum(rows,x=>x.paid)}}
 function salary(M,today){const m=S.months[M]||{},has=m.sal!=null,prev=Object.keys(S.months).filter(k=>k<M&&S.months[k].sal!=null).sort().pop();
  const sal=has?+m.sal:prev?+S.months[prev].sal:0,ended=today>=M+'-'+last(M);
  const left=ended?sum(['mob','naver','cash'],e=>env(M,e).left):0;
@@ -165,28 +171,29 @@ const chips=()=>$('chips').innerHTML=Object.entries(ENV).map(([k,n])=>`<button t
 const head=(m,t,k)=>`<div class="r"><button class="t" data-go="${k}-1" aria-label="이전 달" ${m<=first()?'disabled style="opacity:.3"':''}>이전</button><h1 class="g" style="font-size:20px;text-align:center">${t}</h1><button class="t" data-go="${k}1" aria-label="다음 달">다음</button></div>`;
 const payM=()=>{const t=now(),m=t.slice(0,7),d=+t.slice(8),k=d>=25?m:d<=7?add(m,-1):null;return k&&k>=first()&&!S.months[k]?.fin?k:null};
 const entRow=x=>`<button class="row" data-ent="${esc(x.id)}">${IC[x.env]||''}<span style="flex:1">${esc(x.m||'내용 없음')}<br><small>${x.nd?'메모에서':+x.d.slice(5,7)+'/'+ +x.d.slice(8)}, ${ENV[x.env]||''}</small></span><b>${F(x.a)}</b></button>`;
-function vNow(){const c=cm,E=Object.fromEntries(Object.keys(ENV).map(e=>[e,env(c,e)])),OV=['mob','naver','cash','couple'],over=sum(OV,e=>E[e].over),left=sum(OV,e=>E[e].left),net=R(left-over),ok=net>0||!over,pb=payM();
+function vNow(){const c=cm,E=Object.fromEntries(Object.keys(ENV).map(e=>[e,env(c,e)])),OV=['mob','naver','cash','couple'],over=sum(OV,e=>E[e].over),left=sum(OV,e=>E[e].left),B=borrow(c),due=R(B.a-B.paid),pb=payM();
  const list=S.entries.filter(x=>x.d.slice(0,7)===c).sort((a,b)=>b.d.localeCompare(a.d)||(b.n||0)-(a.n||0));
  return `<div class="hero">${head(c,c.slice(0,4)+'년 '+mn(c),'c')}
- <div class="face"><div><p>${ok?'앞으로 쓸 수 있는 돈':'정한 것보다 더 쓴 돈'}</p><p class="big">${F(ok?Math.max(0,net):over)}<span>만원</span></p></div>${purse(ok?0:over>50?2:1)}</div>
- ${over?`<p class="s">${ok?`더 쓴 ${F(over)}만원은`:'이 돈은'} ${mn(c)} 월급에서 갚아요.</p>`:''}</div>
+ <div class="face"><div><p>${B.a?mn(c)+' 월급에서 빌려 쓴 돈':'앞으로 쓸 수 있는 돈'}</p><p class="big">${F(B.a||left)}<span>만원</span></p></div>${purse(due>50?2:due>0?1:0)}</div>
+ ${B.a?`<p class="s">${due<=0?`${mn(c)} 월급으로 다 갚았어요.`:B.paid?`${F(B.paid)} 갚았고 ${F(due)} 남았어요.`:`${+c.slice(5)}/${last(c)}에 월급 받으면 갚아요.`}${left?` 정해둔 돈은 ${F(left)}만원 남았어요.`:''}</p>`:''}</div>
  ${!Object.keys(T).length?`<div class="ask"><h2>처음이에요?</h2><p class="s">백업 파일이 있으면 불러오고, 없으면 위에서 바로 적기 시작해요.</p>${!(navigator.standalone||matchMedia('(display-mode:standalone)').matches)?'<p class="note">먼저 공유 버튼에서 <b>홈 화면에 추가</b>를 하고, 홈 화면 아이콘으로 열어서 불러와 주세요. 사파리에서 불러온 기록은 아이콘으로 연 앱에 안 보여요.</p>':''}<button class="p" data-load style="width:100%;margin-top:14px">백업 파일 불러오기</button></div>`:Object.keys(T).length>40&&(Date.now()-new Date(S.cfg.main?.bak||0))/864e5>30?`<div class="ask" style="padding:14px 18px"><div class="r"><p class="g">한 달 넘게 백업하지 않았어요.</p><button data-bak>백업</button></div></div>`:''}
  ${pb&&Object.keys(T).length?`<div class="ask" style="padding:16px 18px"><h2 style="font-size:21px">${mn(pb)} 월급 나눌 때예요</h2><p class="s">질문 다섯 개에 답하면 끝나요.</p><button class="p" data-start="${pb}" style="width:100%;margin-top:12px">시작하기</button></div>`:''}
+ ${B.a?`<h2>빌려 쓴 돈</h2><div class="card">${B.rows.map(x=>`<div class="row">${IC[x.ic]}<span style="flex:1">${x.name}<br><small>${x.paid>=x.a?'갚았어요':x.paid?F(x.a-x.paid)+' 남았어요':'월급날 갚아요'}</small></span><b>${F(x.a)}</b></div>`).join('')}</div>`:''}
  <h2>쓴 내역</h2><div class="card">${list.slice(0,5).map(entRow).join('')||'<p class="s" style="padding:14px 0">아직 없어요. 맨 위에 금액을 적어 보세요.</p>'}${list.length>5?`<details data-k="more"><summary>${list.length-5}건 더 보기</summary>${list.slice(5).map(entRow).join('')}</details>`:''}</div>
  <button data-sms style="width:100%;margin-top:12px">카드 문자 붙여넣기</button>
  <details data-k="cards" class="card" style="margin-top:12px"><summary>카드별로 보기</summary>${OV.map(e=>{const x=E[e],t=Math.max(x.pl,x.u,.1);return `<button class="row" data-env="${e}">${IC[e]}<span class="g" style="flex:1"><span class="r"><span class="g">${ENV[e]}</span><b class="${x.over?'bad':''}">${x.over?F(x.over)+' 더 씀':F(x.left)+' 남음'}</b></span><span class="bar"><i style="width:${Math.max(0,Math.min(x.pl,x.u))/t*100}%"></i><i style="width:${x.over/t*100}%"></i></span><small>쓰기로 한 돈 ${F(x.pl)}, 쓴 돈 ${F(x.u)}</small></span></button>`}).join('')}
- ${['shin','cou'].map(e=>`<button class="row" data-env="${e}">${IC[e]}<span class="g" style="flex:1">${ENV[e]}<br><small>${mn(add(c,1))} 1일 결제 ${F(cyc(c,e))}, ${mn(add(c,2))} 1일 결제 ${F(cyc(add(c,1),e))}</small></span><b>${F(E[e].u)} 씀</b></button>`).join('')}</details>`}
-const G=M=>[mn(M)+'에 쓴 돈 갚기',mn(M)+' 신한카드 값',mn(add(M,1))+'에 쓸 돈','매달 나가는 돈과 저금'];
+ ${['shin','cou'].map(e=>`<button class="row" data-env="${e}">${IC[e]}<span class="g" style="flex:1">${ENV[e]}<br><small>${mn(c)} 월급에서 갚아요${E[e].fix?`, 고정 ${F(E[e].fix)} 포함`:''}</small></span><b>${F(E[e].u)} 씀</b></button>`).join('')}</details>`}
+const G=M=>[mn(M)+'에 빌려 쓴 돈 갚기','',mn(add(M,1))+'에 쓸 돈','매달 나가는 돈과 저금'];
 const ST=['월급','야근','쓸 돈','저금','체크'];let step=0;
 const num=(k,l,v,x='')=>`<div class="row"><label for="i-${k}" style="flex:1">${l}${x?`<br><small>${x}</small>`:''}</label><input id="i-${k}" data-plan="${k}" type="number" step="any" min="0" inputmode="decimal" value="${v||''}" placeholder="0"></div>`;
 function vPay(){const M=pm,x=salary(M,now()),m=S.months[M]||{},done=m.done||{},p=plan(M),N=mn(add(M,1));
- const auto=x.L.filter(l=>!l.pk&&l.a),A=sum(auto,l=>l.a),room=R(x.inc-A);
+ const auto=x.L.filter(l=>!l.pk&&l.a),A=sum(auto,l=>l.a),A0=sum(auto.filter(l=>l.g===0),l=>l.a),room=R(x.inc-A);
  const fix=x.rem<0?`<div class="note"><b>${F(-x.rem)}만원 모자라요</b><p class="s">저금부터 줄이고, 그래도 모자라면 쓸 돈을 줄여요.</p><button data-bal style="margin-top:8px;width:100%">알아서 줄이기</button></div>`:'';
  const Q=[
  ()=>`<h2>${mn(M)} 월급이 얼마 들어왔어요?</h2><p class="s">야근수당은 빼고 적어요.</p><div class="one"><input id="i-sal" aria-label="월급" data-inc="sal" type="number" step="any" inputmode="decimal" value="${x.has?x.sal:''}" placeholder="${x.sal||''}">만원</div>`,
  ()=>`<h2>야근은 몇 시간 했어요?</h2><p class="s">안 했으면 비워 두고 넘어가요.</p><div class="one"><input id="i-oh" aria-label="야근 시간" data-inc="oh" type="number" step="any" min="0" inputmode="decimal" value="${m.oh??''}" placeholder="0">시간</div><p class="note">야근수당 <b>${F(x.ot)}만원</b>, 합쳐서 <b>${F(x.inc)}만원</b> 들어왔어요.</p>
  <details data-k="ot"><summary>야근 단가나 금액 직접 고치기</summary><div class="row"><label for="i-rate" style="flex:1">야근 1시간에 (원)<br><small>바꾸면 ${mn(M)} 월급부터 계속 적용돼요</small></label><input id="i-rate" data-inc="rate" type="number" min="0" inputmode="numeric" style="width:110px" value="${rate(M)||''}"></div><div class="row"><label for="i-ot" style="flex:1">받은 야근수당 (만원)</label><input id="i-ot" data-inc="ot" type="number" step="any" inputmode="decimal" value="${m.ot??''}"></div><div class="row"><label for="i-etc" style="flex:1">다른 수입 (만원)</label><input id="i-etc" data-inc="etc" type="number" step="any" inputmode="decimal" value="${m.etc??''}"></div></details>`,
- ()=>`<h2>${N}에는 얼마씩 쓸까요?</h2><p class="s">카드값과 매달 나가는 돈 ${F(A)}만원을 빼면 ${F(Math.max(0,room))}만원 안에서 정할 수 있어요.</p><div style="margin-top:10px">${num('mobA','용돈',p.mobA,'현대 모빌리티 카드')}${num('mobG','기름값',p.mobG,'현대 모빌리티 카드')}${num('navA','용돈',p.navA,'네이버 현대카드')}${num('cash','현금',p.cash)}${num('couple','커플통장',p.couple)}</div>${fix}
+ ()=>`<h2>${N}에는 얼마씩 쓸까요?</h2><p class="s">${mn(M)}에 미리 쓴 ${F(A0)}, 매달 나가는 돈 ${F(A-A0)}을 빼면 ${F(Math.max(0,room))}만원 안에서 정할 수 있어요.</p><div style="margin-top:10px">${num('mobA','용돈',p.mobA,'현대 모빌리티 카드')}${num('mobG','기름값',p.mobG,'현대 모빌리티 카드')}${num('navA','용돈',p.navA,'네이버 현대카드')}${num('cash','현금',p.cash)}${num('couple','커플통장',p.couple)}</div>${fix}
  <details data-k="auto"><summary>이미 빠진 ${F(A)}만원 보기</summary>${auto.map(l=>`<div class="r" style="padding:4px 0"><span class="g">${esc(l.name)}</span>${F(l.a)}</div>`).join('')}</details>`,
  ()=>`<h2>${x.rem>0?`${F(x.rem)}만원 남았어요. 저금할까요?`:'저금은 얼마나 할까요?'}</h2><div style="margin-top:10px">${num('save','저금',p.save)}${num('isa','ISA',p.isa)}</div>${x.rem>0?`<button data-bal style="width:100%;margin-top:14px">남은 돈 모두 저금하기</button>`:fix||'<p class="note">남는 돈 없이 딱 맞아요.</p>'}`,
  ()=>`<h2>이체하거나 결제한 것만 체크해요</h2><p class="s">나중에 와서 이어서 해도 돼요.</p>${G(M).map((g,i)=>{const L=x.L.filter(l=>l.g===i&&(l.a||done[l.k]!=null));return L.length?`<h2 style="font-size:17px;margin:18px 0 0">${g}</h2>`+L.map(l=>{const pd=done[l.k],df=pd!=null?R(l.a-pd):0,id='k-'+esc(l.k);return `<div class="row"><input type="checkbox" id="${id}" data-done="${esc(l.k)}" data-a="${l.a}" ${pd!=null?'checked':''}><label for="${id}" style="flex:1">${esc(l.name)}${l.s?`<br><small>${esc(l.s)}</small>`:''}${df?`<br><small class="bad">체크한 뒤 ${F(Math.abs(df))} ${df>0?'늘었어요':'줄었어요'}. 다시 체크하면 맞춰져요</small>`:''}</label><b>${F(l.a)}</b></div>`}).join(''):''}).join('')}`];
@@ -198,10 +205,10 @@ function vAcc(){const B=Object.keys(AC).map(k=>[k,acct(k)]),cur=acct(ac);
  return `<h1 style="font-size:20px;padding-top:16px">통장</h1><div class="r" style="margin-top:10px;align-items:stretch">${B.map(([k,x])=>`<button data-ac="${k}" class="g ${k===ac?'p':''}" style="text-align:center;padding:12px 4px;border-radius:24px">${AI[k]}<br>${AC[k]}<br><b style="font-size:24px">${F(x.bal)}</b></button>`).join('')}</div>
  <div class="r" style="margin-top:14px"><p class="s g">월급 탭에서 ${AC[ac]}을 체크하면 여기에 자동으로 쌓여요.</p><button data-add>넣기, 빼기</button></div>
  <div class="card" style="margin-top:12px">${[...cur.rows].reverse().map(r=>`<${r.id?'button':'div'} class="row" ${r.id?`data-log="${esc(r.id)}"`:''}><span style="flex:1">${esc(r.m||'내용 없음')}</span><b class="${r.a<0?'bad':''}">${r.a>0?'+':''}${F(r.a)}</b><small style="width:52px;text-align:right">${F(r.bal)}</small></${r.id?'button':'div'}>`).join('')}</div>`}
-function vHis(){const rows=(S.cfg.hist?.rows||[]).map(r=>({m:r.m,inc:r.inc,over:r.cash+r.couple+r.hyun,L:[['현금 더 쓴 돈',r.cash],['커플통장 더 쓴 돈',r.couple],['현대카드 더 쓴 돈',r.hyun],['차할부',r.car],['쿠팡카드',r.cou],['신한카드',r.shin],['현대 모빌리티 계획',r.mob],['네이버 현대 계획',r.nav],['현금 계획',r.pc],['커플통장 계획',r.pcp],['매달 나가는 돈',r.fix],['저금, ISA',r.save]]}));
- for(const M of Object.keys(S.months).sort())if(M>=first()&&S.months[M].sal!=null&&!rows.some(r=>r.m===M)){const x=salary(M,now());rows.push({m:M,inc:x.inc,over:sum(x.L.filter(l=>['cash','couple','hyun'].includes(l.k)),l=>l.a),L:x.L.map(l=>[l.name,l.a])})}
+function vHis(){const rows=(S.cfg.hist?.rows||[]).map(r=>({m:r.m,inc:r.inc,over:r.cash+r.couple+r.hyun+r.cou+r.shin,L:[['현금',r.cash],['커플통장',r.couple],['현대카드',r.hyun],['차할부',r.car],['쿠팡카드',r.cou],['신한카드',r.shin],['현대 모빌리티 계획',r.mob],['네이버 현대 계획',r.nav],['현금 계획',r.pc],['커플통장 계획',r.pcp],['매달 나가는 돈',r.fix],['저금, ISA',r.save]]}));
+ for(const M of Object.keys(S.months).sort())if(M>=first()&&S.months[M].sal!=null&&!rows.some(r=>r.m===M)){const x=salary(M,now());rows.push({m:M,inc:x.inc,over:sum(x.L.filter(l=>['cash','couple','hyun','cou','shin'].includes(l.k)),l=>l.a),L:x.L.map(l=>[l.name,l.a])})}
  const mx=Math.max(1,...rows.map(r=>r.over)),avg=rows.length?sum(rows,r=>r.over)/rows.length:0;
- return `<h1 style="font-size:26px;line-height:1.25;padding-top:18px">더 쓴 돈은 한 달 평균 ${F(avg)}만원</h1><p class="s">현금, 커플통장, 현대카드 합계예요. 달을 누르면 나눈 내역이 보여요.</p>
+ return `<h1 style="font-size:26px;line-height:1.25;padding-top:18px">월급에서 빌려 쓴 돈은 한 달 평균 ${F(avg)}만원</h1><p class="s">현금, 커플통장, 카드값 합계예요. 신한, 쿠팡은 매달 나가는 금액도 들어 있어요. 달을 누르면 나눈 내역이 보여요.</p>
  <div class="card" style="margin-top:12px">${rows.reverse().map(r=>{const t=sum(r.L,l=>l[1]);return `<details style="border-bottom:2px dotted var(--ln)"><summary style="cursor:pointer;padding:10px 0"><span style="display:inline-block;width:calc(100% - 24px);vertical-align:middle"><span class="r"><span class="g">${r.m.slice(0,4)}년 ${mn(r.m)} <small>수입 ${F(r.inc)}</small></span><b>${F(r.over)}</b></span><span class="bar"><i style="width:0"></i><i style="width:${r.over/mx*100}%"></i></span></span></summary>${r.L.filter(l=>l[1]).map(l=>`<div class="r" style="padding:3px 0"><span class="g">${esc(l[0])}</span>${F(l[1])}</div>`).join('')}<p style="padding:6px 0 12px" class="s">나눈 돈 ${F(t)}, 수입과 차이 ${F(r.inc-t)}</p></details>`}).join('')}</div>`}
 const WH={settle:'월급에서 바로',fixed:'고정 이체',...ENV};
 function vSet(){return `<h1 style="font-size:20px;padding-top:16px">설정</h1><div class="card" style="margin-top:12px;padding:16px"><p>기록은 이 폰에만 저장돼요. 가끔 백업해 두세요.</p><p class="s">마지막 백업: ${S.cfg.main?.bak?esc(S.cfg.main.bak):'아직 없어요'}</p><div class="r" style="margin-top:12px"><button class="p g" data-bak>백업하기</button><button class="g" data-load>불러오기</button></div></div>
@@ -209,7 +216,7 @@ function vSet(){return `<h1 style="font-size:20px;padding-top:16px">설정</h1><
  <div class="card">${[...S.rec].sort((a,b)=>a.env.localeCompare(b.env)).map(r=>`<button class="row" data-rec="${esc(r.id)}"><span style="flex:1">${esc(r.name)}<br><small>${WH[r.env]||''}, ${r.from.replace('-','.')}부터${r.to?' '+r.to.replace('-','.')+'까지':''}</small></span><b>${F(r.a)}</b></button>`).join('')}</div>
  <h2>쓰는 법</h2><p>돈을 쓰면 카드를 고르고 금액과 내용을 적어요. 금액은 만원 단위이고, 1,000 이상이면 원으로 읽어요.</p><p style="margin-top:8px">월급날에는 월급 탭에서 질문에 답해요. 저금에서 꺼내 쓴 돈은 통장 탭에 적어요.</p>
  <h2>야근수당 단가</h2><p>월급 탭의 야근 단계에서 바꿔요. 바꾼 달부터 적용되고 지난달 금액은 그대로예요.</p>
- <h2>카드별 계산 기준</h2><p>신한카드는 그달에 쓴 만큼 그달 월급에서 떼어 둬요. 쿠팡카드는 18일부터 다음 달 17일까지 쓴 만큼 말일 월급에서 내요. 현대카드 두 장은 쓰기로 한 돈을 넘긴 만큼만 말일 월급에서 갚아요.</p>`}
+ <h2>카드별 계산 기준</h2><p>신한카드와 쿠팡카드는 그달에 쓴 만큼 그달 말일 월급에서 갚아요. 현대카드 두 장은 쓰기로 한 돈을 넘긴 만큼만 말일 월급에서 갚아요.</p>`}
 let pend=false,press=false,pt,lt='';
 function render(){if(!ready)return;if(press){pend=true;return}const v=$('v'),f=document.activeElement,k=f&&v.contains(f)?f.id:null,val=k&&f.tagName==='INPUT'&&f.type==='number'?f.value:null;
  if(val!=null&&val!==f.defaultValue){pend=true;return}pend=false;const y=v.scrollTop,key=(d,i)=>d.dataset.k||i,op={};if(lt===tab)v.querySelectorAll('details').forEach((d,i)=>op[key(d,i)]=d.open);lt=tab;
