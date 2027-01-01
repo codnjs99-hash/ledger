@@ -403,7 +403,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  else if('bal' in d){const r=balance(pm,now()),u=saveMonth(pm,m=>{m.plan=r.plan});toast(r.rem<0?`아직 처리 안 한 계획을 다 줄여도 ${F(-r.rem)}만원이 모자라요.`:'0으로 맞췄어요.',u)}});
 $('v').addEventListener('input',e=>{if(e.target.id==='fq'){fq=e.target.value;$('lst').innerHTML=listHtml()}});
 $('v').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(t.id==='fq')return;if(t.id==='fe'){fe=t.value;render();return}if(d.fx){const [M,k]=d.fx.split('|');saveMonth(M,m=>{m.done={...m.done};if(t.checked)m.done[k]=+d.a;else delete m.done[k]});return}if(d.mdone){t.checked=false;dDone(d.mdone);return}const n=t.value===''?null:+t.value;t.defaultValue=t.value;
- if(d.inc)saveMonth(pm,m=>{if(n==null)delete m[d.inc];else m[d.inc]=n;if(d.inc==='oh'&&n==null)delete m.ot;if((d.inc==='oh'||d.inc==='rate')&&m.oh!=null)m.ot=Math.round(m.oh*(m.rate??rate(pm))/1e3)/10;if(d.inc==='ot')delete m.oh});
+ if(d.inc)saveMonth(pm,m=>{if(n==null)delete m[d.inc];else m[d.inc]=n;if(d.inc==='oh'&&n==null)delete m.ot;if((d.inc==='oh'||d.inc==='rate')&&m.oh!=null)m.ot=Math.round(m.oh*(m.rate??rate(pm))/1e4);if(d.inc==='ot')delete m.oh});
  else if(d.plan)saveMonth(pm,m=>{m.plan={...plan(pm),[d.plan]:Math.max(0,n||0)}});
  else if(d.done)saveMonth(pm,m=>{m.done={...m.done};if(t.checked)m.done[d.done]=+d.a;else delete m.done[d.done]});
 });
@@ -422,6 +422,7 @@ const arr=a=>a.map(([id,x])=>({...x,id}));
 subs=[['months',a=>S.months=Object.fromEntries(a)],['config',a=>S.cfg=Object.fromEntries(a)],['entries',a=>S.entries=arr(a)],['recurring',a=>S.rec=arr(a)],['accounts',a=>S.acct=arr(a)],['memos',a=>S.memo=arr(a)]];
 /* 메모장에서 옮길 때 붙은 설명은 한 번 정리 */
 function tidy(){let ch=false;
+ for(const [k,v] of Object.entries(T))if(k.startsWith('months/')&&v.oh!=null&&v.ot%1){T[k]={...v,ot:Math.round(v.ot)};ch=true}
  if(Object.keys(T).length&&!(T['config/main']?.v>=2)){emit();for(const [k,v] of Object.entries(T))if(k.startsWith('entries/')&&v.nd&&v.env==='couple'){const P=add(v.d.slice(0,7),-1),b=+plan(P).couple||0;if(b&&v.a>=b){const a=R(v.a-b),q='months/'+P;if(a)T[k]={...v,a};else delete T[k];T[q]={...T[q],done:{...T[q]?.done,'p-couple':b}}}}
   T['config/main']={...T['config/main'],v:2};ch=true}
  for(const [k,v] of Object.entries(T)){if(k.startsWith('entries/')&&v.nd){const m=String(v.m).replace(/^메모에 적어둔 /,'').replace(/^메모 \(계획.*\)$/,ENV[v.env]).replace(/ \(계획 [\d.]+, 초과 [\d.]+\)$/,'');const q=/^(.+) \((\D+) ([\d.]+)\)$/.exec(m);if(q&&!v.sub){T[k]={...v,m:q[1],sub:[{m:q[2],a:+q[3]}]};ch=true}else if(m!==v.m){T[k]={...v,m};ch=true}}
