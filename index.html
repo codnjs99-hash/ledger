@@ -309,10 +309,16 @@ D.addEventListener('submit',e=>{e.preventDefault();const b=e.submitter?.value;if
 async function backup(){await Q;const f=new File([fileText()],`가계부 백업 ${now()}.json`,{type:'application/json'});
  try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}}catch(e){if(e.name!=='AbortError')toast('백업 파일을 만들지 못했어요.');return}
  S.cfg.main={...S.cfg.main,bak:now()};put('config','main',S.cfg.main);render();toast('백업했어요.')}
+/* 일부만 고치는 파일: 적힌 값만 바꾸고 null 은 지운다 */
+function patched(P){const N={...T},mix=(a,b)=>{const z={...a};for(const [k,v] of Object.entries(b))if(v===null)delete z[k];else if(v&&typeof v==='object'&&!Array.isArray(v))z[k]=mix(z[k]||{},v);else z[k]=v;return z};
+ for(const [k,v] of Object.entries(P))if(v===null)delete N[k];else N[k]=mix(N[k]||{},v);return N}
 const pick=document.createElement('input');pick.type='file';pick.accept='.json,application/json';pick.id='pick';pick.hidden=true;document.body.append(pick);
 pick.onchange=async()=>{const f=pick.files[0];pick.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch{}
+ const fixd=o?.app===KEY&&o.patch===true&&o.data&&typeof o.data==='object';
+ if(fixd)o.data=patched(o.data);
  if(!valid(o))return toast('가계부 백업 파일이 아니에요.');
  const go=()=>{const old=T;T=o.data;try{keep()}catch{T=old;return toast('저장 공간이 모자라요.')}emit();tab='now';cm=now().slice(0,7);pm=curPay();nav();render();toast('기록을 불러왔어요.',()=>{T=old;keep();emit();render()})};
+ if(fixd)return dlg(`<h2>수정 내용을 반영할까요?</h2><p>${esc(o.note||'')}</p><p class="s" style="margin-top:8px">다른 기록은 그대로 남아요</p>${btns('반영하기')}`,()=>{go()});
  if(!Object.keys(T).length)return go();
  dlg(`<h2>지금 기록을 바꿀까요?</h2><p>이 폰에 있는 기록이 백업 파일 내용으로 모두 바뀌어요.</p>${btns('바꾸기')}`,()=>{go()})};
 const btns=(n,x='')=>`<div class="r" style="margin-top:18px">${x}<span class="g"></span><button value="x" formnovalidate>닫기</button>${n?`<button class="p" value="ok">${n}</button>`:''}</div>`;
