@@ -3,7 +3,7 @@
 <title>월급 가계부</title>
 <meta name="description" content="내 기기에만 저장되는 월급 가계부">
 <meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffbfd0">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="가계부">
@@ -68,6 +68,39 @@ dialog label{display:block;font-size:14px;margin-top:10px}dialog input,dialog se
 <main id="v"><p style="padding:40px 0" id="load">가계부를 불러오는 중이에요.</p></main>
 <div id="toast" role="status" hidden></div>
 <dialog id="d"></dialog>
+<style>
+/* 촘촘한 간격 */
+.row>div:has(>.pn){display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px}.row>div:has(>.pn) .pn{margin:0}
+html,body{overflow:hidden}body{position:fixed;inset:0;font-size:15px;line-height:1.4}
+input,select,textarea{font-size:16px}
+button,input,select,textarea{min-height:36px;padding:5px 11px;border-radius:12px;border-width:1.5px}
+button{font-size:14px}
+h2{font-size:17px;margin:18px 4px 6px}
+.r>button[style*="margin-top:16px"]{margin-top:12px!important;min-height:30px;padding:3px 11px;font-size:13px}
+#q{padding-block:8px}#q .r{margin-top:6px}#chips{gap:5px}#chips button{min-height:32px;padding:3px 10px;font-size:13px}
+#qd,#qa,#qm,#qb{height:38px;min-height:38px}#qb{padding-inline:16px}
+.hero{padding-top:8px;padding-bottom:26px}.hero h1{font-size:17px!important}.t{min-height:30px;padding:3px 11px;font-size:13px}
+.pay{padding:6px 12px;margin-top:6px;font-size:13px;border-radius:12px}.pay b{font-size:15px}
+.face{margin-top:6px}.face svg{width:92px}.big{font-size:44px}.big span{font-size:17px}:root[data-t=plain] .big{font-size:42px}
+.steps{margin-top:10px}.steps button,.seg button{min-height:32px;padding:3px 0;font-size:13px}.seg{margin-top:8px}
+.card{border-radius:18px;padding:2px 14px}.ask{border-radius:20px;padding:12px 14px;margin-top:12px}.ask h2{font-size:19px}
+.row{min-height:40px;padding:3px 0;gap:8px;border-bottom-width:1px;border-bottom-style:solid}button.row{border-width:0 0 1px}.row b{font-size:16px}.row input[type=number]{width:72px;height:34px;min-height:34px;padding:3px 8px}
+.row input[type=checkbox],.kv input{width:22px;height:22px;min-height:22px;position:relative;border-width:1.5px;margin:0}.row input[type=checkbox]::after,.kv input::after{content:'';position:absolute;inset:-10px}
+.ic{width:28px;height:28px}
+.fx{padding-left:30px;min-height:34px;border-bottom:0}.fx b{font:14px var(--body)}.fx label,.kt{font-size:14px}.fx label{padding:5px 0}
+.kt{flex:1;border:0;border-radius:0;background:none;text-align:left;min-height:32px;padding:3px 0;font-family:var(--body)}
+.ek{border-bottom:1px solid var(--ln);padding-bottom:4px}button.kid{min-height:26px;padding:2px 0 2px 30px;font-size:13px}.ek summary{padding:5px 0 3px 30px;min-height:30px}
+.eb{border-bottom:1px solid var(--ln);padding:8px 0 6px}.eb .pvb b{font-size:16px}.kv{min-height:30px;font-size:14px}.kv .nm{padding-left:3px}.kv .nm label{padding:5px 0}.kv .nm i{width:22px;height:22px;margin:0}.ph{padding:8px 0 0}
+.pv{grid-template-columns:minmax(0,1fr) 42px 42px 44px}.bar{height:8px;margin:3px 0 2px}
+.sum{min-height:40px;border-bottom:1px solid var(--ln)}.sum b{font-size:16px}summary{min-height:36px;padding:7px 0}.sum span[style*="19px"]{font-size:16px!important}
+.pn{min-height:24px;padding:1px 9px;font-size:12px;margin-top:2px}.note{padding:8px 12px;margin-top:10px;border-radius:12px}
+.one{font-size:17px;margin-top:8px;gap:6px}.one input{width:130px;font-size:26px;padding:3px 12px;height:44px}
+.go{margin-top:14px}.go .p{min-height:42px;font-size:16px}
+nav{padding-top:2px;border-radius:18px 18px 0 0}nav button{min-height:48px;padding:3px 0;font-size:11px;border-radius:14px}nav svg{width:24px;height:24px}nav svg[role=img]{width:26px}
+dialog{margin-top:max(6vh,calc(env(safe-area-inset-top) + 8px));border-radius:22px;padding:16px}dialog form{outline:0}dialog h2{font-size:18px}dialog label{font-size:13px;margin-top:8px}dialog input,dialog select{height:38px}
+.ths div{height:66px;margin-bottom:4px}.ths svg{width:58px}.ths button{font-size:13px;border-radius:14px;border-width:2px;padding-bottom:5px}
+#toast{bottom:calc(64px + env(safe-area-inset-bottom));min-height:36px;font-size:14px}
+</style>
 <script>
 {
 /*LOGIC*/
@@ -295,11 +328,11 @@ function vPay(){const M=pm,x=salary(M,now()),m=S.months[M]||{},done=m.done||{},p
  ()=>{const ln=k=>x.L.find(l=>l.k===k),df=(a,b)=>{const v=R(a-b);return v?`<br><small class="bad">체크한 금액과 ${F(Math.abs(v))} 차이</small>`:''};
   const row=(l,ic='',sub=l&&l.s)=>{if(!l||!(l.a||done[l.k]!=null))return '';const on=done[l.k]!=null,id='k-'+esc(l.k);return `<div class="row"><input type="checkbox" id="${id}" data-done="${esc(l.k)}" data-a="${l.a}" ${on?'checked':''}>${ic}<label for="${id}" style="flex:1">${esc(l.name)}${sub?`<br><small>${esc(sub)}</small>`:''}${on?df(l.a,done[l.k]):''}</label><b>${F(l.a)}</b></div>`};
   const ek=(id,L)=>{if(!L.length)return '';const K=L.filter(t=>!plain(t)),P0=L.filter(plain);
-   const h=K.flatMap(t=>{const q=subs2(t),rest=R(t.a-sum(q,y=>y.a));return (q.length?[...q.map(y=>[y.m,y.a]),...(rest>0?[['나머지',rest]]:[])]:[[nm(t),t.a]]).map(y=>`<button class="kid" data-ent="${esc(t.id)}"><span>${esc(y[0])}</span>${F(y[1])}</button>`)}).join('')+(P0.length?`<button class="kid" data-ent="${esc(P0[0].id)}"><span>+ 세부</span></button>`:'');
+   const h=K.flatMap(t=>{const q=subs2(t),rest=R(t.a-sum(q,y=>y.a)),all=t.sub||[];return (q.length?[...q.map(y=>[y.m,y.a,all.indexOf(y),y.ok]),...(rest>0?[['나머지',rest,'r',t.ok]]:[])]:[[nm(t),t.a,'r',t.ok]]).map(y=>`<div class="row fx"><input type="checkbox" data-ok="${esc(t.id)}|${y[2]}" aria-label="${esc(y[0])} 확인" ${y[3]?'checked':''}><button class="kt" data-ent="${esc(t.id)}">${esc(y[0])}</button><b>${F(y[1])}</b></div>`)}).join('')+(P0.length?`<button class="kid" data-ent="${esc(P0[0].id)}"><span>+ 세부</span></button>`:'');
    return K.length>6?`<details data-k="ek-${id}" class="ek"><summary>내역 ${K.length}건</summary>${h}</details>`:`<div class="ek">${h}</div>`};
   const fk=(l)=>{const id='k-'+esc(l.k),on=done[l.k]!=null;return `<div class="row fx"><input type="checkbox" id="${id}" data-done="${esc(l.k)}" data-a="${l.a}" ${on?'checked':''}><label for="${id}" style="flex:1">${esc(l.name)}${on?df(l.a,done[l.k]):''}</label><b>${F(l.a)}</b></div>`};
   const when=pd(add(M,1))+' 결제',card=(e,name)=>{const L=x.L.filter(l=>l.e===e&&l.a),t=sum(L,l=>l.a),k='c-'+e,on=done[k]!=null;if(!L.length)return '';
-   return `<div class="row"><input type="checkbox" id="k-${k}" data-done="${k}" data-a="${t}" ${on?'checked':''}>${IC[e]}<label for="k-${k}" style="flex:1">${name}<br><small>${when}</small>${on?df(t,done[k]):''}</label><b>${F(t)}</b></div>${L.filter(l=>!l.pk).map(fk).join('')}${L.filter(l=>l.pk).map(l=>`<button class="kid" data-pn="${l.pk}" data-t="${esc(l.name)}"><span>${esc(l.name)} 계획${pnTxt(l.pk)?`<br>${pnTxt(l.pk)}`:''}</span>${F(l.a)}</button>`).join('')}`};
+   return `<div class="row"><input type="checkbox" id="k-${k}" data-done="${k}" data-a="${t}" ${on?'checked':''}>${IC[e]}<label for="k-${k}" style="flex:1">${name}<br><small>${when}</small>${on?df(t,done[k]):''}</label><b>${F(t)}</b></div>${L.filter(l=>!l.pk).map(fk).join('')}${L.filter(l=>l.pk).map(l=>`<div class="row fx"><input type="checkbox" id="k-${l.k}" data-done="${l.k}" data-a="${l.a}" aria-label="${esc(l.name)} 확인" ${done[l.k]!=null?'checked':''}><button class="kt" data-pn="${l.pk}" data-t="${esc(l.name)}">${esc(l.name)}${pnTxt(l.pk)?` <small>${pnTxt(l.pk)}</small>`:''}</button><b>${F(l.a)}</b></div>`).join('')}`};
   const sh=ln('shin'),shin=sh&&row({...sh,k:'c-shin'},IC.shin,when),by=e=>ents(M,e);
   const tot=L=>F(sum(L.filter(Boolean),l=>l.a)),H=(t,n)=>`<div class="r" style="margin-top:22px"><h2 class="g" style="font-size:19px;margin:0">${t}</h2><b style="font-size:19px">${n}</b></div>`;
   const st=x.L.filter(l=>l.st),A=['cou','cash','couple','o-mob','o-naver','shin0'].map(ln),fx=x.L.filter(l=>l.g===3&&!l.st&&!l.pk),ord=n=>{const i=['건축계','적금','헌금'].indexOf(n);return i<0?9:i},f1=fx.filter(l=>ord(l.name)<9).sort((a,b)=>ord(a.name)-ord(b.name)),f2=fx.filter(l=>ord(l.name)===9);
@@ -348,6 +381,7 @@ function render(){if(!ready)return;paint();if(press){pend=true;return}const v=$(
  if(val!=null&&val!==f.defaultValue){pend=true;return}pend=false;const y=v.scrollTop,key=(d,i)=>d.dataset.k||i,op={};if(lt===tab)v.querySelectorAll('details').forEach((d,i)=>op[key(d,i)]=d.open);lt=tab;
  v.innerHTML={now:vNow,pay:vPay,acc:vAcc,his:vHis,set:vSet}[tab]();v.querySelectorAll('details').forEach((d,i)=>{const k=key(d,i);if(k in op)d.open=op[k]});v.scrollTop=y;
  if(k&&$(k))$(k).focus({preventScroll:true})}
+addEventListener('focusout',()=>setTimeout(()=>{if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))scrollTo(0,0)},60));
 const free=()=>{clearTimeout(pt);press=false;if(pend)render()};
 document.addEventListener('pointerdown',()=>{clearTimeout(pt);press=true},true);
 for(const n of ['pointerup','pointercancel'])document.addEventListener(n,()=>{clearTimeout(pt);pt=setTimeout(free,400)},true);
@@ -360,7 +394,7 @@ function saveMonth(M,fn){const old=S.months[M],x=JSON.parse(JSON.stringify(old||
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const setEnt=(id,x)=>{S.entries=S.entries.filter(e=>e.id!==id);if(x)S.entries.push({...x,id});x?put('entries',id,x):del('entries',id);render()};
 const D=$('d');let onD=null;
-function dlg(html,fn){D.innerHTML=`<form method="dialog">${html}</form>`;onD=fn;D.showModal()}
+function dlg(html,fn){D.innerHTML=`<form method="dialog" tabindex="-1" autofocus>${html}</form>`;onD=fn;D.showModal()}
 D.addEventListener('submit',e=>{e.preventDefault();const b=e.submitter?.value;if(b==='x'){D.close();return}const o=Object.fromEntries(new FormData(e.target));if(onD(o,b)!==false)D.close()});
 async function backup(){await Q;const f=new File([fileText()],`가계부 백업 ${now()}.json`,{type:'application/json'});
  try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}}catch(e){if(e.name!=='AbortError')toast('백업 파일을 만들지 못했어요.');return}
@@ -389,7 +423,7 @@ function dPn(k,t){const M=pm,L=S.months[M]?.pn?.[k]||[],v=+plan(M)[k]||0;
  dlg(`<h2>${mn(add(M,1))} ${esc(t)}</h2><label>계획 금액 (만원)<input name="a" type="number" step="any" min="0" inputmode="decimal" value="${v||''}"></label>${sbox(L)}${btns('저장')}`,o=>{const rows=sread(),a=o.a===''?sum(rows,y=>y.a):+o.a,u=saveMonth(M,m=>{m.plan={...plan(M),[k]:R(a)};m.pn={...m.pn,[k]:rows}});toast('저장했어요.',u)});ssum()}
 function dEnt(id){const x=S.entries.find(e=>e.id===id);if(!x)return;const old=strip(x);
  dlg(`<h2>지출 고치기</h2><label>금액 (만원)<input name="a" type="number" step="any" required inputmode="decimal" value="${x.a}"></label><label>내용<input name="m" value="${esc(x.m)}"></label><label>어디서<select name="env">${opt(ENV,x.env)}</select></label>${x.env==='shin'&&x.nd?`<label>결제<select name="now">${opt({'':'다음 달 말',1:'이번 달 말'},x.now?'1':'')}</select></label>`:''}<label>분류<select name="c">${opt(Object.fromEntries(CATS.map(k=>[k,k])),cat(x))}</select></label><label>날짜<input name="d" type="date" required value="${x.d}"></label>${sbox(x.sub)}${btns('저장','<button value="del" formnovalidate class="bad">삭제</button>')}`,(o,b)=>{
-  if(b==='del'){setEnt(id,null);toast('지웠어요.',()=>setEnt(id,old))}else{const sub=sread(),z={...old,a:R(+o.a),m:o.m.trim(),env:o.env,d:o.d};if(z.nd&&o.d===x.d&&o.env==='shin'&&o.now)z.now=true;else delete z.now;if(sub.length)z.sub=sub;else delete z.sub;if(o.d!==x.d)delete z.nd;if(o.c!==cat(x))z.c=o.c;setEnt(id,z)}});ssum()}
+  if(b==='del'){setEnt(id,null);toast('지웠어요.',()=>setEnt(id,old))}else{const sub=sread().map(y=>{const q=(old.sub||[]).find(k=>k.m===y.m&&+k.a===y.a);return q?.ok?{...y,ok:true}:y}),z={...old,a:R(+o.a),m:o.m.trim(),env:o.env,d:o.d};if(z.nd&&o.d===x.d&&o.env==='shin'&&o.now)z.now=true;else delete z.now;if(sub.length)z.sub=sub;else delete z.sub;if(o.d!==x.d)delete z.nd;if(o.c!==cat(x))z.c=o.c;setEnt(id,z)}});ssum()}
 function dEnv(e){const c=cm,x=env(c,e),can=PK[e],src=['mob','naver','cash','couple'].filter(k=>k!==e&&env(c,k).left>0),M=add(c,-1);
  dlg(`<h2>${ENV[e]}</h2><p>${mn(c)}에 쓴 돈 ${F(x.u)}만원${x.fok?` (고정비 ${F(x.fok)} 포함)`:''}${x.fok<x.fix?`<br><span class="s">체크 안 한 고정비 ${F(R(x.fix-x.fok))} 제외</span>`:''}</p>
  <label>카드 앱 금액과 맞추기 (${mn(c)} 총액, 만원)<input name="real" type="number" step="any" inputmode="decimal" placeholder="${F(x.u)}"></label>
@@ -438,7 +472,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  else if('add' in d)dLog();else if(d.ac){ac=d.ac;render()}
  else if('bal' in d){const r=balance(pm,now()),u=saveMonth(pm,m=>{m.plan=r.plan});toast(r.rem<0?`아직 처리 안 한 계획을 다 줄여도 ${F(-r.rem)}만원이 모자라요.`:'0으로 맞췄어요.',u)}});
 $('v').addEventListener('input',e=>{if(e.target.id==='fq'){fq=e.target.value;$('lst').innerHTML=listHtml()}});
-$('v').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(t.id==='fq')return;if(t.id==='fe'){fe=t.value;render();return}if(d.fx){const [M,k]=d.fx.split('|');saveMonth(M,m=>{m.done={...m.done};if(t.checked)m.done[k]=+d.a;else delete m.done[k]});return}if(d.mdone){t.checked=false;dDone(d.mdone);return}const n=t.value===''?null:+t.value;t.defaultValue=t.value;
+$('v').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(t.id==='fq')return;if(t.id==='fe'){fe=t.value;render();return}if(d.fx){const [M,k]=d.fx.split('|');saveMonth(M,m=>{m.done={...m.done};if(t.checked)m.done[k]=+d.a;else delete m.done[k]});return}if(d.ok){const k=d.ok.lastIndexOf('|'),id=d.ok.slice(0,k),q=d.ok.slice(k+1),x=S.entries.find(y=>y.id===id);if(!x)return;const z=JSON.parse(JSON.stringify(strip(x))),o=q==='r'?z:z.sub[+q];if(t.checked)o.ok=true;else delete o.ok;setEnt(id,z);return}if(d.mdone){t.checked=false;dDone(d.mdone);return}const n=t.value===''?null:+t.value;t.defaultValue=t.value;
  if(d.inc)saveMonth(pm,m=>{if(n==null)delete m[d.inc];else m[d.inc]=n;if(d.inc==='oh'&&n==null)delete m.ot;if((d.inc==='oh'||d.inc==='rate')&&m.oh!=null)m.ot=Math.round(m.oh*(m.rate??rate(pm))/1e4);if(d.inc==='ot')delete m.oh});
  else if(d.plan)saveMonth(pm,m=>{m.plan={...plan(pm),[d.plan]:Math.max(0,n||0)}});
  else if(d.done)saveMonth(pm,m=>{m.done={...m.done};if(t.checked)m.done[d.done]=+d.a;else delete m.done[d.done]});
